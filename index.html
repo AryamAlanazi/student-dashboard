@@ -9,24 +9,30 @@
 <style>
 /* Layout: header with global filters, summary strip, then five chapters of cards that follow one story. Charts stay LTR inside an RTL page. */
 :root{
-  --bg:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
-  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --hover:rgba(11,11,11,0.05);
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
-  --good:#006c10; --crit:#dc3c3d; --shadow:0 6px 20px rgba(0,0,0,.14);
+  --bg:#f4f5fb; --surface:#ffffff; --ink:#1b1f3a; --ink2:#5b6180;
+  --grid:#e6e8f2; --axis:#bcc1d6; --border:rgba(40,50,110,0.12); --hover:rgba(79,70,229,0.07);
+  --s1:#4f46e5; --s2:#f59e0b; --s3:#10b981; --s4:#06b6d4; --s5:#ec4899;
+  --c1:#4f46e5; --c2:#0891b2; --c3:#d97706; --c4:#db2777; --c5:#059669;
+  --hero1:#4338ca; --hero2:#7c3aed;
+  --good:#047857; --crit:#e11d48; --shadow:0 6px 20px rgba(30,30,80,.16);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
-    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --hover:rgba(255,255,255,0.07);
-    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
-    --good:#53c556; --shadow:0 6px 20px rgba(0,0,0,.5); color-scheme:dark;
+    --bg:#0f1020; --surface:#191b33; --ink:#eceefb; --ink2:#a0a5c8;
+    --grid:#2b2e50; --axis:#4a4e78; --border:rgba(255,255,255,0.12); --hover:rgba(129,140,248,0.12);
+    --s1:#818cf8; --s2:#fbbf24; --s3:#34d399; --s4:#22d3ee; --s5:#f472b6;
+    --c1:#818cf8; --c2:#22d3ee; --c3:#fbbf24; --c4:#f472b6; --c5:#34d399;
+    --hero1:#312e81; --hero2:#5b21b6;
+    --good:#34d399; --crit:#fb7185; --shadow:0 6px 20px rgba(0,0,0,.55); color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
-  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --hover:rgba(255,255,255,0.07);
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
-  --good:#53c556; --shadow:0 6px 20px rgba(0,0,0,.5); color-scheme:dark;
+  --bg:#0f1020; --surface:#191b33; --ink:#eceefb; --ink2:#a0a5c8;
+  --grid:#2b2e50; --axis:#4a4e78; --border:rgba(255,255,255,0.12); --hover:rgba(129,140,248,0.12);
+  --s1:#818cf8; --s2:#fbbf24; --s3:#34d399; --s4:#22d3ee; --s5:#f472b6;
+  --c1:#818cf8; --c2:#22d3ee; --c3:#fbbf24; --c4:#f472b6; --c5:#34d399;
+  --hero1:#312e81; --hero2:#5b21b6;
+  --good:#34d399; --crit:#fb7185; --shadow:0 6px 20px rgba(0,0,0,.55); color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -125,6 +131,61 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
 .tour li .say{font-size:13.5px}
 .tour li button{align-self:flex-start;margin-top:4px}
 .tour summary{cursor:pointer;font-weight:600;font-size:16px}
+
+.entry{margin-top:16px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.entry > *{min-width:0}
+.tile{display:flex;flex-direction:column;gap:4px;text-align:start;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;font:inherit}
+.tile:hover{background:var(--hover)}
+.tile:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.tile b{font-size:15px;font-weight:600}
+.tile span{color:var(--ink2);font-size:13px}
+.tile.main{background:var(--s1);border-color:var(--s1);color:#fff}
+.tile.main span{color:rgba(255,255,255,.85)}
+.tile.main:hover{filter:brightness(1.07)}
+
+.snav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px 0;margin-top:12px;background:var(--bg);border-bottom:1px solid var(--border);scrollbar-width:none}
+.snav::-webkit-scrollbar{display:none}
+.snav button{flex:0 0 auto;background:transparent;border:1px solid var(--border);border-radius:999px;padding:4px 14px;color:var(--ink2);white-space:nowrap}
+.snav button:hover{background:var(--hover);color:var(--ink)}
+.snav button.on{background:var(--s1);border-color:var(--s1);color:#fff}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-top:16px}
+.stats > div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stats b{font-size:26px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span{color:var(--ink2);font-size:12.5px}
+.chap{scroll-margin-top:60px}
+
+.head{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#fff;border-radius:16px;padding:18px 20px}
+.head h1,.head .sub{color:#fff}
+.head .sub{opacity:.88}
+.head .ghost{border-color:rgba(255,255,255,.45);color:#fff}
+.head .ghost:hover{background:rgba(255,255,255,.16);color:#fff}
+.tile.main{background:linear-gradient(135deg,var(--hero1),var(--hero2));border-color:transparent}
+.stats > div:nth-child(1){border-top:3px solid var(--c1)}
+.stats > div:nth-child(2){border-top:3px solid var(--c2)}
+.stats > div:nth-child(3){border-top:3px solid var(--c3)}
+.stats > div:nth-child(4){border-top:3px solid var(--c4)}
+.stats b{color:var(--ink)}
+.find:nth-child(1){border-top:3px solid var(--c1)}
+.find:nth-child(2){border-top:3px solid var(--c2)}
+.find:nth-child(3){border-top:3px solid var(--c4)}
+.find:nth-child(4){border-top:3px solid var(--c3)}
+.tour{border-top:3px solid var(--c1)}
+#ch1 .k{color:var(--c1)}#ch2 .k{color:var(--c2)}#ch3 .k{color:var(--c3)}#ch4 .k{color:var(--c4)}#ch5 .k{color:var(--c5)}
+.chap .k{font-weight:600}
+#ch1 + .grid .panel{border-top:3px solid var(--c1)}
+#ch2 + .grid .panel{border-top:3px solid var(--c2)}
+#ch3 + .grid .panel{border-top:3px solid var(--c3)}
+#ch4 + .grid .panel{border-top:3px solid var(--c4)}
+#ch5 + .grid .panel{border-top:3px solid var(--c5)}
+#ch1 + .grid .tag{color:var(--c1);border-color:var(--c1)}
+#ch2 + .grid .tag{color:var(--c2);border-color:var(--c2)}
+#ch3 + .grid .tag{color:var(--c3);border-color:var(--c3)}
+#ch4 + .grid .tag{color:var(--c4);border-color:var(--c4)}
+#ch5 + .grid .tag{color:var(--c5);border-color:var(--c5)}
+.filters{border-color:var(--c1)}
+.snav button.on{background:linear-gradient(135deg,var(--hero1),var(--hero2));border-color:transparent}
+.seg button[aria-pressed="true"]{background:var(--s1);color:#fff}
+.fchip[aria-pressed="true"]{border-color:var(--s1);color:var(--ink)}
 </style>
 
 <div class="wrap" dir="rtl" lang="ar">
@@ -136,6 +197,22 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
     </div>
     <button class="ghost" id="themeBtn" type="button" aria-label="تغيير السمة">السمة: تلقائي</button>
   </header>
+
+<nav class="snav" id="snav" aria-label="الفصول"><button type="button" data-ch="ch1">1. البيانات</button><button type="button" data-ch="ch2">2. العلاقات</button><button type="button" data-ch="ch3">3. المقارنة العادلة</button><button type="button" data-ch="ch4">4. الزمن والتركيب</button><button type="button" data-ch="ch5">5. العرض</button><button type="button" data-ch="tour">الديمو</button></nav>
+
+  <nav class="entry" aria-label="ابدأ من هنا">
+    <button class="tile main" type="button" data-go="tour"><b>ابدأ الجولة (ديمو 4 دقائق)</b><span>خطوات جاهزة لعرض اللوحة خطوة بخطوة.</span></button>
+    <button class="tile" type="button" data-go="c1"><b>استعرض اللوحة مباشرة</b><span>10 بطاقات تفاعلية في 5 فصول.</span></button>
+    <a class="tile" href="https://github.com/AryamAlanazi/student-dashboard/blob/main/lap1.ipynb" target="_blank" rel="noopener"><b>الأكواد (Colab)</b><span>ملف lap1.ipynb بالأكواد والنتائج.</span></a>
+    <a class="tile" href="https://github.com/AryamAlanazi/student-dashboard" target="_blank" rel="noopener"><b>المستودع والشرح</b><span>الريدم وملفات المشروع على GitHub.</span></a>
+  </nav>
+
+  <div class="stats" aria-label="أرقام المشروع">
+    <div><b>10</b><span>تحليلات مختارة</span></div>
+    <div><b>10</b><span>مختبرات (Lab 1–10)</span></div>
+    <div><b>7,200</b><span>صف في محاكاة الحضور</span></div>
+    <div><b>5</b><span>تخصصات تُقارن</span></div>
+  </div>
 
   <div class="filters" role="group" aria-label="الفلاتر العامة">
     <span class="lbl">التخصص (يؤثر على البطاقات 6 و8 و9)</span>
@@ -152,15 +229,14 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
     <button class="find" type="button" data-go="c1"><b>قيمة واحدة تفسد المتوسط</b><span>القيمة 999 ترفع متوسط ساعات المذاكرة من 5.4 إلى 171 (البطاقة 1).</span></button>
   </div>
 
-  <details class="tour" open>
+  <details class="tour" id="tour" open>
     <summary>ديمو: جولة العرض في 4 دقائق</summary>
-    <p class="sub">اتبع الخطوات بالترتيب: كل خطوة فيها ماذا تضغط وماذا تقول، وزر ينقلك للبطاقة.</p>
-    <ol><li><b>1. المقدمة</b><span class="do">ماذا تفعل: لا شيء، فقط اقرأ العنوان والفصول.</span><span class="say">ماذا تقول: هذي لوحة وحدة جمعت 10 تحليلات من اللابات في قصة: نثق بالبيانات، ندرس العلاقات، نقارن بعدالة، نقرأ الزمن، ثم نعرض بدون تضليل.</span><button class="ghost" type="button" data-go="c1">انتقل للبطاقة</button></li><li><b>2. الفلاتر</b><span class="do">ماذا تفعل: اضغط تخصص Medicine ثم «كل التخصصات»، وبدل اللغة للعربية.</span><span class="say">ماذا تقول: هذي الفلاتر تربط البطاقات 6 و8 و9 ببعض.</span><button class="ghost" type="button" data-go="c9">انتقل للبطاقة</button></li><li><b>3. البيانات (Lab 2 و3)</b><span class="do">ماذا تفعل: فعّل «استبعد القيمة 999»، ثم حرك شريط S5 في البطاقة 2.</span><span class="say">ماذا تقول: قيمة وحدة خاطئة رفعت متوسط الساعات من 5.4 إلى 171. والمتوسط يتأثر بالقيمة العالية بينما الوسيط يبقى ثابت.</span><button class="ghost" type="button" data-go="c1">انتقل للبطاقة</button></li><li><b>4. العلاقات (Lab 1 و4)</b><span class="do">ماذا تفعل: بدل المقياس في البطاقة 3، وحرك الشفافية في البطاقة 4.</span><span class="say">ماذا تقول: الارتباط بين الحضور والدرجة 0.68 للطالب ويصير 0.99 بعد التجميع، وهذا لا يثبت أن الحضور هو السبب.</span><button class="ghost" type="button" data-go="c4">انتقل للبطاقة</button></li><li><b>5. المقارنة العادلة (Lab 5)</b><span class="do">ماذا تفعل: بدل بين «بالنسبة» و«بالعدد»، ثم ارفع أقل عدد طلاب في البطاقة 6.</span><span class="say">ماذا تقول: Calculus الأولى بالعدد لكن Programming الأصعب بالنسبة. والنسب ذات العينة الصغيرة نحجبها.</span><button class="ghost" type="button" data-go="c5">انتقل للبطاقة</button></li><li><b>6. الزمن والتركيب (Lab 6 و8)</b><span class="do">ماذا تفعل: اضغط «فعلي مقابل متوقع» في البطاقة 7، ثم حرك تركيبة 2025 إلى 100% في البطاقة 8، ثم «مقياس مستقل» في البطاقة 9.</span><span class="say">ماذا تقول: كل تخصص تحسن والمتوسط الكلي نزل من 85.5 إلى 80.0 (مفارقة سيمبسون). والفنون ترتفع في الصيف وتظهر فقط بالمقياس المستقل.</span><button class="ghost" type="button" data-go="c8">انتقل للبطاقة</button></li><li><b>7. العرض (Lab 9)</b><span class="do">ماذا تفعل: حرك بداية المحور العمودي إلى 350.</span><span class="say">ماذا تقول: القص يخلي مايو يبان 4 أضعاف يناير وهو 1.5 مرة فقط. نبدأ محور الأعمدة من الصفر.</span><button class="ghost" type="button" data-go="c10">انتقل للبطاقة</button></li></ol>
-    <p class="note">أسئلة محتملة: لماذا الأرقام تدريبية؟ لأنها مشروع تعليمي وأرقام Lab 4 مولدة بالكود. لماذا هذه العشرة؟ لأن كل واحدة تغطي مفهوماً مختلفاً. كيف رُبطت؟ بالفلاتر العامة وبترتيب الفصول.</p>
+    <p class="sub">اتبع الخطوات بالترتيب: كل خطوة فيها الشرح المقترح، وزر ينقلك للبطاقة.</p>
+    <ol><li><b>1. المقدمة</b><span class="say">هذي لوحة وحدة جمعت 10 تحليلات من اللابات في قصة: نثق بالبيانات، ندرس العلاقات، نقارن بعدالة، نقرأ الزمن، ثم نعرض بدون تضليل.</span><button class="ghost" type="button" data-go="c1">انتقل للبطاقة</button></li><li><b>2. الفلاتر</b><span class="say">هذي الفلاتر تربط البطاقات 6 و8 و9 ببعض.</span><button class="ghost" type="button" data-go="c9">انتقل للبطاقة</button></li><li><b>3. البيانات (Lab 2 و3)</b><span class="say">قيمة وحدة خاطئة رفعت متوسط الساعات من 5.4 إلى 171. والمتوسط يتأثر بالقيمة العالية بينما الوسيط يبقى ثابت.</span><button class="ghost" type="button" data-go="c1">انتقل للبطاقة</button></li><li><b>4. العلاقات (Lab 1 و4)</b><span class="say">الارتباط بين الحضور والدرجة 0.68 للطالب ويصير 0.99 بعد التجميع، وهذا لا يثبت أن الحضور هو السبب.</span><button class="ghost" type="button" data-go="c4">انتقل للبطاقة</button></li><li><b>5. المقارنة العادلة (Lab 5)</b><span class="say">Calculus الأولى بالعدد لكن Programming الأصعب بالنسبة. والنسب ذات العينة الصغيرة نحجبها.</span><button class="ghost" type="button" data-go="c5">انتقل للبطاقة</button></li><li><b>6. الزمن والتركيب (Lab 6 و8)</b><span class="say">كل تخصص تحسن والمتوسط الكلي نزل من 85.5 إلى 80.0 (مفارقة سيمبسون). والفنون ترتفع في الصيف وتظهر فقط بالمقياس المستقل.</span><button class="ghost" type="button" data-go="c8">انتقل للبطاقة</button></li><li><b>7. العرض (Lab 9)</b><span class="say">القص يخلي مايو يبان 4 أضعاف يناير وهو 1.5 مرة فقط. نبدأ محور الأعمدة من الصفر.</span><button class="ghost" type="button" data-go="c10">انتقل للبطاقة</button></li></ol>
   </details>
 
   <!-- 1 البيانات -->
-  <div class="chap"><span class="k">الفصل 1</span><h2>البيانات: هل نثق بها؟</h2><p class="sub">قبل أي مقارنة ننظف البيانات، ثم نشوف كيف تتوزع الدرجات.</p></div>
+  <div class="chap" id="ch1"><span class="k">الفصل 1</span><h2>البيانات: هل نثق بها؟</h2><p class="sub">قبل أي مقارنة ننظف البيانات، ثم نشوف كيف تتوزع الدرجات.</p></div>
   <div class="grid">
     <article class="panel" id="c1">
       <div class="ch"><span class="tag">Lab 2 · فحص البيانات والنطاقات</span><h2>1. هل البيانات نظيفة؟</h2><p class="sub">أضفنا عمداً أربع مشاكل. فعّل الإصلاحات وشاهد ما يتغير.</p></div>
@@ -180,7 +256,7 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
   </div>
 
   <!-- 2 العلاقات -->
-  <div class="chap"><span class="k">الفصل 2</span><h2>العلاقات: ما الذي يرتبط بالدرجات؟</h2><p class="sub">بعد ما اطمأننا للبيانات، نبحث عن العلاقة بين المذاكرة والحضور وبين الدرجة.</p></div>
+  <div class="chap" id="ch2"><span class="k">الفصل 2</span><h2>العلاقات: ما الذي يرتبط بالدرجات؟</h2><p class="sub">بعد ما اطمأننا للبيانات، نبحث عن العلاقة بين المذاكرة والحضور وبين الدرجة.</p></div>
   <div class="grid">
     <article class="panel" id="c3">
       <div class="ch"><span class="tag">Lab 1 · المقارنة واختيار الرسم</span><h2>3. هل المذاكرة ترفع الدرجة؟</h2><p class="sub">خمسة طلاب بثلاثة مقاييس. بدّل المقياس أو المادة.</p></div>
@@ -201,7 +277,7 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
   </div>
 
   <!-- 3 المقارنة -->
-  <div class="chap"><span class="k">الفصل 3</span><h2>المقارنة العادلة: من الأصعب فعلاً؟</h2><p class="sub">نقارن المواد بالنسبة لا بالعدد، ونحجب النسب التي لا يُعتمد عليها.</p></div>
+  <div class="chap" id="ch3"><span class="k">الفصل 3</span><h2>المقارنة العادلة: من الأصعب فعلاً؟</h2><p class="sub">نقارن المواد بالنسبة لا بالعدد، ونحجب النسب التي لا يُعتمد عليها.</p></div>
   <div class="grid">
     <article class="panel" id="c5">
       <div class="ch"><span class="tag">Lab 5 · معدلات الرسوب والترتيب</span><h2>5. العدد أم النسبة؟</h2><p class="sub">الرقم بين القوسين هو ترتيب المادة بالمقياس الآخر.</p></div>
@@ -221,7 +297,7 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
   </div>
 
   <!-- 4 الزمن -->
-  <div class="chap"><span class="k">الفصل 4</span><h2>الزمن والتركيب: متى وكيف تتغير الأرقام؟</h2><p class="sub">نقرأ نمط الشهور، ثم نتحقق أن المتوسط الكلي لا يخدعنا، ثم نقرأ كل تخصص لحاله.</p></div>
+  <div class="chap" id="ch4"><span class="k">الفصل 4</span><h2>الزمن والتركيب: متى وكيف تتغير الأرقام؟</h2><p class="sub">نقرأ نمط الشهور، ثم نتحقق أن المتوسط الكلي لا يخدعنا، ثم نقرأ كل تخصص لحاله.</p></div>
   <div class="grid">
     <article class="panel" id="c7">
       <div class="ch"><span class="tag">Lab 6 · المؤشر الموسمي والمتوقع</span><h2>7. متى يزدحم مركز الدعم؟</h2><p class="sub">عدد الطلاب شهرياً لثلاث سنوات، مع زيادات في أشهر الاختبارات.</p></div>
@@ -249,7 +325,7 @@ footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
   </div>
 
   <!-- 5 العرض -->
-  <div class="chap"><span class="k">الفصل 5</span><h2>العرض: كيف لا نضلل القارئ؟</h2><p class="sub">الرسم الجيد يصدق مع البيانات. نختبر حيلتين شائعتين.</p></div>
+  <div class="chap" id="ch5"><span class="k">الفصل 5</span><h2>العرض: كيف لا نضلل القارئ؟</h2><p class="sub">الرسم الجيد يصدق مع البيانات. نختبر حيلتين شائعتين.</p></div>
   <div class="grid">
     <article class="panel" id="c10">
       <div class="ch"><span class="tag">Lab 9 · الرسم المضلل والتراكمي</span><h2>10. هل الرسم يقول الحقيقة؟</h2><p class="sub">قصّ المحور أو اعرض الإجمالي التراكمي وشاهد كيف يتغير الانطباع.</p></div>
@@ -659,6 +735,14 @@ $('#themeBtn').addEventListener('click',function(){
 });
 var by=[];if(PROJECT.student)by.push('إعداد: '+PROJECT.student);if(PROJECT.course)by.push('المقرر: '+PROJECT.course);if(PROJECT.doctor)by.push('إشراف: '+PROJECT.doctor);
 if(by.length)$('#byline').textContent=by.join(' · ');else $('#byline').hidden=true;
+var SN=$$('#snav button');
+SN.forEach(function(b){b.addEventListener('click',function(){go(b.getAttribute('data-ch'))})});
+function snavSync(){
+  var cur=null;
+  ['ch1','ch2','ch3','ch4','ch5'].forEach(function(id){var el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<120)cur=id});
+  SN.forEach(function(b){b.classList.toggle('on',b.getAttribute('data-ch')===cur)});
+}
+window.addEventListener('scroll',snavSync,{passive:true});snavSync();
 filters();c1();c2();c3();c4();c5();c6();c7();c8();c9();c10();
 })();
 </script>

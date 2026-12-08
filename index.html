@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة أداء الطلاب</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: header with global filters, summary strip, then five chapters of cards that follow one story. Charts stay LTR inside an RTL page. */
+:root{
+  --bg:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --hover:rgba(11,11,11,0.05);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --good:#006c10; --crit:#dc3c3d; --shadow:0 6px 20px rgba(0,0,0,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --hover:rgba(255,255,255,0.07);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --good:#53c556; --shadow:0 6px 20px rgba(0,0,0,.5); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+  --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --hover:rgba(255,255,255,0.07);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --good:#53c556; --shadow:0 6px 20px rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:14px/1.65 'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px}
+h1,h2,h3,p{margin:0}
+h1{font-size:23px;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:600;text-wrap:balance}
+h3{font-size:13px;font-weight:600;color:var(--ink2)}
+.sub{color:var(--ink2);font-size:13px}
+.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.head > div{min-width:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.ghost{background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--ink2)}
+.ghost:hover{background:var(--hover);color:var(--ink)}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.filters .lbl{color:var(--ink2);font-size:12.5px}
+.fchip{background:transparent;border:1px solid var(--border);border-radius:999px;padding:3px 12px 3px 10px;display:inline-flex;gap:6px;align-items:center;color:var(--ink2)}
+.fchip i{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--ink2)}
+.fchip:hover{background:var(--hover)}
+.fchip[aria-pressed="true"]{color:var(--ink);border-color:var(--ink2);background:var(--hover);font-weight:600}
+.spacer{flex:1}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:16px}
+.find{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:start;display:flex;flex-direction:column;gap:4px;width:100%;min-width:0}
+.find:hover{background:var(--hover)}
+.find b{font-weight:600;font-size:15px}
+.find span{color:var(--ink2);font-size:13px}
+.chap{display:flex;flex-direction:column;gap:2px;margin-top:28px;margin-bottom:12px}
+.chap .k{font-size:12px;color:var(--ink2)}
+.chap h2{font-size:18px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.grid > *{min-width:0}
+.wide{grid-column:1/-1}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:12px}
+.ch{display:flex;flex-direction:column;gap:3px}
+.tag{font-size:11.5px;border:1px solid var(--border);border-radius:6px;padding:1px 7px;color:var(--ink2);align-self:flex-start}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;max-width:100%;flex-wrap:wrap}
+.seg button{background:transparent;border:0;padding:6px 12px;color:var(--ink2)}
+.seg button + button{border-inline-start:1px solid var(--border)}
+.seg button[aria-pressed="true"]{background:var(--s1);color:#fff}
+.lg{display:inline-flex;gap:6px;align-items:center;color:var(--ink2);font-size:12.5px}
+.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chip{background:transparent;border:1px solid var(--border);border-radius:999px;padding:3px 12px 3px 10px;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed="false"]{color:var(--ink2);opacity:.55}
+.chart{direction:ltr}
+.chart svg{display:block;width:100%;height:auto;max-width:760px;margin-inline:auto;overflow:visible}
+svg text{font-family:inherit}
+.ax{fill:var(--ink2);font-size:10.5px}
+.val{fill:var(--ink);font-size:11px;font-weight:500}
+.gl{stroke:var(--grid);stroke-width:1}
+.bl{stroke:var(--axis);stroke-width:1}
+.col .xl{opacity:0}
+.col:hover .xl{opacity:1}
+table{border-collapse:collapse;width:100%;font-size:13px;direction:ltr}
+th,td{padding:6px 10px;text-align:start;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--ink2);font-weight:500;font-size:12px}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.pill{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:1px 9px;border-radius:999px;border:1px solid var(--border)}
+.pill.ok{color:var(--good)}
+.pill.no{color:var(--ink2)}
+.pill.bad{color:var(--crit)}
+.rng{display:flex;flex-direction:column;gap:4px;min-width:min(100%,220px);flex:1}
+.rng label{display:flex;justify-content:space-between;gap:8px;color:var(--ink2);font-size:12.5px}
+.rng output{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:500}
+input[type=range]{width:100%;accent-color:var(--s1)}
+select.ghost{padding:5px 10px}
+.take{border-top:1px solid var(--border);padding-top:10px;font-size:13.5px;margin-top:auto}
+.take b{font-weight:600}
+.note{color:var(--ink2);font-size:12.5px}
+.mgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.mgrid > div{min-width:0}
+.mini{border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.ends{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.ends > div{min-width:0}
+.ends ul{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:6px}
+#tip{position:fixed;z-index:50;pointer-events:none;opacity:0;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:var(--shadow);padding:6px 10px;border-radius:8px;font-size:12px;white-space:pre-line;max-width:240px;direction:ltr;text-align:left}
+footer{margin-top:24px;color:var(--ink2);font-size:12.5px}
+@media (prefers-reduced-motion:no-preference){.panel,.find{animation:in .25s ease both}@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+
+.tour{margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.tour ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.tour li{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tour li b{font-weight:600}
+.tour li .do{color:var(--ink2);font-size:13px}
+.tour li .say{font-size:13.5px}
+.tour li button{align-self:flex-start;margin-top:4px}
+.tour summary{cursor:pointer;font-weight:600;font-size:16px}
+</style>
+
+<div class="wrap" dir="rtl" lang="ar">
+  <header class="head">
+    <div>
+      <h1>لوحة أداء الطلاب</h1>
+      <p class="sub">عشر بطاقات من مختبرات المقرر تتبع قصة واحدة: نثق بالبيانات، ندرس العلاقات، نقارن بعدالة، نقرأ الزمن، ثم نعرض النتيجة دون تضليل.</p>
+      <p class="sub" id="byline"></p>
+    </div>
+    <button class="ghost" id="themeBtn" type="button" aria-label="تغيير السمة">السمة: تلقائي</button>
+  </header>
+
+  <div class="filters" role="group" aria-label="الفلاتر العامة">
+    <span class="lbl">التخصص (يؤثر على البطاقات 6 و8 و9)</span>
+    <div class="bar" id="f-major"></div>
+    <span class="spacer"></span>
+    <span class="lbl">لغة الأسماء</span>
+    <div class="seg" id="f-lang"></div>
+  </div>
+
+  <div class="kpis">
+    <button class="find" type="button" data-go="c5"><b>Programming هي الأصعب</b><span>أعلى نسبة رسوب (23.75 لكل 100) رغم أن Calculus أكثر عدداً.</span></button>
+    <button class="find" type="button" data-go="c4"><b>الارتباط 0.68 ثم 0.99</b><span>العلاقة بين الحضور والدرجة تقوى لما نجمّع البيانات.</span></button>
+    <button class="find" type="button" data-go="c8"><b>85.5 ثم 80.0</b><span>المتوسط الكلي نزل مع أن كل تخصص تحسّن (مفارقة سيمبسون).</span></button>
+    <button class="find" type="button" data-go="c1"><b>قيمة واحدة تفسد المتوسط</b><span>القيمة 999 ترفع متوسط ساعات المذاكرة من 5.4 إلى 171 (البطاقة 1).</span></button>
+  </div>
+
+  <details class="tour" open>
+    <summary>ديمو: جولة العرض في 4 دقائق</summary>
+    <p class="sub">اتبع الخطوات بالترتيب: كل خطوة فيها ماذا تضغط وماذا تقول، وزر ينقلك للبطاقة.</p>
+    <ol><li><b>1. المقدمة</b><span class="do">ماذا تفعل: لا شيء، فقط اقرأ العنوان والفصول.</span><span class="say">ماذا تقول: هذي لوحة وحدة جمعت 10 تحليلات من اللابات في قصة: نثق بالبيانات، ندرس العلاقات، نقارن بعدالة، نقرأ الزمن، ثم نعرض بدون تضليل.</span><button class="ghost" type="button" data-go="c1">انتقل للبطاقة</button></li><li><b>2. الفلاتر</b><span class="do">ماذا تفعل: اضغط تخصص Medicine ثم «كل التخصصات»، وبدل اللغة للعربية.</span><span class="say">ماذا تقول: هذي الفلاتر تربط البطاقات 6 و8 و9 ببعض.</span><button class="ghost" type="button" data-go="c9">انتقل للبطاقة</button></li><li><b>3. البيانات (Lab 2 و3)</b><span class="do">ماذا تفعل: فعّل «استبعد القيمة 999»، ثم حرك شريط S5 في البطاقة 2.</span><span class="say">ماذا تقول: قيمة وحدة خاطئة رفعت متوسط الساعات من 5.4 إلى 171. والمتوسط يتأثر بالقيمة العالية بينما الوسيط يبقى ثابت.</span><button class="ghost" type="button" data-go="c1">انتقل للبطاقة</button></li><li><b>4. العلاقات (Lab 1 و4)</b><span class="do">ماذا تفعل: بدل المقياس في البطاقة 3، وحرك الشفافية في البطاقة 4.</span><span class="say">ماذا تقول: الارتباط بين الحضور والدرجة 0.68 للطالب ويصير 0.99 بعد التجميع، وهذا لا يثبت أن الحضور هو السبب.</span><button class="ghost" type="button" data-go="c4">انتقل للبطاقة</button></li><li><b>5. المقارنة العادلة (Lab 5)</b><span class="do">ماذا تفعل: بدل بين «بالنسبة» و«بالعدد»، ثم ارفع أقل عدد طلاب في البطاقة 6.</span><span class="say">ماذا تقول: Calculus الأولى بالعدد لكن Programming الأصعب بالنسبة. والنسب ذات العينة الصغيرة نحجبها.</span><button class="ghost" type="button" data-go="c5">انتقل للبطاقة</button></li><li><b>6. الزمن والتركيب (Lab 6 و8)</b><span class="do">ماذا تفعل: اضغط «فعلي مقابل متوقع» في البطاقة 7، ثم حرك تركيبة 2025 إلى 100% في البطاقة 8، ثم «مقياس مستقل» في البطاقة 9.</span><span class="say">ماذا تقول: كل تخصص تحسن والمتوسط الكلي نزل من 85.5 إلى 80.0 (مفارقة سيمبسون). والفنون ترتفع في الصيف وتظهر فقط بالمقياس المستقل.</span><button class="ghost" type="button" data-go="c8">انتقل للبطاقة</button></li><li><b>7. العرض (Lab 9)</b><span class="do">ماذا تفعل: حرك بداية المحور العمودي إلى 350.</span><span class="say">ماذا تقول: القص يخلي مايو يبان 4 أضعاف يناير وهو 1.5 مرة فقط. نبدأ محور الأعمدة من الصفر.</span><button class="ghost" type="button" data-go="c10">انتقل للبطاقة</button></li></ol>
+    <p class="note">أسئلة محتملة: لماذا الأرقام تدريبية؟ لأنها مشروع تعليمي وأرقام Lab 4 مولدة بالكود. لماذا هذه العشرة؟ لأن كل واحدة تغطي مفهوماً مختلفاً. كيف رُبطت؟ بالفلاتر العامة وبترتيب الفصول.</p>
+  </details>
+
+  <!-- 1 البيانات -->
+  <div class="chap"><span class="k">الفصل 1</span><h2>البيانات: هل نثق بها؟</h2><p class="sub">قبل أي مقارنة ننظف البيانات، ثم نشوف كيف تتوزع الدرجات.</p></div>
+  <div class="grid">
+    <article class="panel" id="c1">
+      <div class="ch"><span class="tag">Lab 2 · فحص البيانات والنطاقات</span><h2>1. هل البيانات نظيفة؟</h2><p class="sub">أضفنا عمداً أربع مشاكل. فعّل الإصلاحات وشاهد ما يتغير.</p></div>
+      <div class="bar" id="c1-fix"></div>
+      <div class="scroll"><table id="c1-table"></table></div>
+      <div class="chart" id="c1-chart"></div>
+      <p class="take" id="c1-take"></p>
+    </article>
+    <article class="panel" id="c2">
+      <div class="ch"><span class="tag">Lab 3 · التوزيع والمتوسط والوسيط</span><h2>2. كيف تتوزع الدرجات؟</h2><p class="sub">غيّر عرض الفئة، ثم حرّك أعلى درجة وشاهد من يتأثر.</p></div>
+      <div class="bar"><span class="sub">عرض الفئة</span><div class="seg" id="c2-bw" role="group" aria-label="عرض الفئة"></div></div>
+      <div class="chart" id="c2-hist"></div>
+      <div class="rng"><label for="c2-x">درجة الطالب S5 <output id="c2-xo"></output></label><input id="c2-x" type="range" min="70" max="100" value="100"></div>
+      <div class="chart" id="c2-cs"></div>
+      <p class="take" id="c2-take"></p>
+    </article>
+  </div>
+
+  <!-- 2 العلاقات -->
+  <div class="chap"><span class="k">الفصل 2</span><h2>العلاقات: ما الذي يرتبط بالدرجات؟</h2><p class="sub">بعد ما اطمأننا للبيانات، نبحث عن العلاقة بين المذاكرة والحضور وبين الدرجة.</p></div>
+  <div class="grid">
+    <article class="panel" id="c3">
+      <div class="ch"><span class="tag">Lab 1 · المقارنة واختيار الرسم</span><h2>3. هل المذاكرة ترفع الدرجة؟</h2><p class="sub">خمسة طلاب بثلاثة مقاييس. بدّل المقياس أو المادة.</p></div>
+      <div class="bar"><div class="seg" id="c3-metric" role="group" aria-label="المقياس"></div><select id="c3-subj" class="ghost" aria-label="المادة"></select></div>
+      <div class="bar" id="c3-leg"></div>
+      <div class="chart" id="c3-bar"></div>
+      <div class="chart" id="c3-sc"></div>
+      <p class="take" id="c3-take"></p>
+    </article>
+    <article class="panel" id="c4">
+      <div class="ch"><span class="tag">Lab 4 · الرسم المبعثر والارتباط</span><h2>4. هل الحضور يرفع الدرجة؟</h2><p class="sub">7200 صف (40 طالباً × 180 يوماً). النقاط مولّدة بالكود للتدريب.</p></div>
+      <div class="rng"><label for="c4-a">شفافية النقطة <output id="c4-ao"></output></label><input id="c4-a" type="range" min="2" max="100" value="8"></div>
+      <div class="chart" id="c4-sc"></div>
+      <div class="chart" id="c4-bar"></div>
+      <div class="bar"><button class="ghost" id="c4-new" type="button">توليد بيانات جديدة</button></div>
+      <p class="take" id="c4-take"></p>
+    </article>
+  </div>
+
+  <!-- 3 المقارنة -->
+  <div class="chap"><span class="k">الفصل 3</span><h2>المقارنة العادلة: من الأصعب فعلاً؟</h2><p class="sub">نقارن المواد بالنسبة لا بالعدد، ونحجب النسب التي لا يُعتمد عليها.</p></div>
+  <div class="grid">
+    <article class="panel" id="c5">
+      <div class="ch"><span class="tag">Lab 5 · معدلات الرسوب والترتيب</span><h2>5. العدد أم النسبة؟</h2><p class="sub">الرقم بين القوسين هو ترتيب المادة بالمقياس الآخر.</p></div>
+      <div class="bar"><div class="seg" id="c5-mode" role="group" aria-label="طريقة الترتيب"></div></div>
+      <div class="chart" id="c5-chart"></div>
+      <p class="take" id="c5-take"></p>
+    </article>
+    <article class="panel" id="c6">
+      <div class="ch"><span class="tag">Lab 5 · قواعد النشر</span><h2>6. أي نسبة ننشر؟</h2><p class="sub">مادة Programming حسب التخصص. غيّر الحدود وشاهد ما ينحجب.</p></div>
+      <div class="bar">
+        <div class="rng"><label for="c6-f">أقل عدد راسبين <output id="c6-fo"></output></label><input id="c6-f" type="range" min="0" max="50" value="5"></div>
+        <div class="rng"><label for="c6-s">أقل عدد طلاب <output id="c6-so"></output></label><input id="c6-s" type="range" min="0" max="200" step="5" value="30"></div>
+      </div>
+      <div class="chart" id="c6-chart"></div>
+      <p class="take" id="c6-take"></p>
+    </article>
+  </div>
+
+  <!-- 4 الزمن -->
+  <div class="chap"><span class="k">الفصل 4</span><h2>الزمن والتركيب: متى وكيف تتغير الأرقام؟</h2><p class="sub">نقرأ نمط الشهور، ثم نتحقق أن المتوسط الكلي لا يخدعنا، ثم نقرأ كل تخصص لحاله.</p></div>
+  <div class="grid">
+    <article class="panel" id="c7">
+      <div class="ch"><span class="tag">Lab 6 · المؤشر الموسمي والمتوقع</span><h2>7. متى يزدحم مركز الدعم؟</h2><p class="sub">عدد الطلاب شهرياً لثلاث سنوات، مع زيادات في أشهر الاختبارات.</p></div>
+      <div class="bar"><div class="seg" id="c7-view" role="group" aria-label="طريقة العرض"></div><div class="bar" id="c7-years"></div></div>
+      <div class="rng" id="c7-thr-w"><label for="c7-t">حد الزيادة عن المتوقع <output id="c7-to"></output></label><input id="c7-t" type="range" min="0" max="40" value="10"></div>
+      <div class="bar" id="c7-leg"></div>
+      <div class="chart" id="c7-chart"></div>
+      <div class="scroll"><table id="c7-table"></table></div>
+      <p class="take" id="c7-take"></p>
+    </article>
+    <article class="panel" id="c8">
+      <div class="ch"><span class="tag">Lab 6 · انعكاس النتائج</span><h2>8. هل نزل المستوى فعلاً؟</h2><p class="sub">حرّك تركيبة طلاب 2025 من تركيبة 2024 إلى الفعلية.</p></div>
+      <div class="rng"><label for="c8-m">تركيبة طلاب 2025 <output id="c8-mo"></output></label><input id="c8-m" type="range" min="0" max="100" value="100"></div>
+      <div class="bar"><span class="lg"><i style="background:var(--axis)"></i>2024</span><span class="lg"><i style="background:var(--s1)"></i>2025</span></div>
+      <div class="chart" id="c8-chart"></div>
+      <p class="take" id="c8-take"></p>
+    </article>
+    <article class="panel wide" id="c9">
+      <div class="ch"><span class="tag">Lab 8 + Lab 10 · الرسوم الصغيرة ورسم بلغتين</span><h2>9. كيف يتصرف كل تخصص؟</h2><p class="sub">نفس الأرقام بثلاث طرق. الألوان والعلامات ثابتة لكل تخصص، وتتبع اللغة والفلتر في الأعلى.</p></div>
+      <div class="bar"><div class="seg" id="c9-mode" role="group" aria-label="طريقة العرض"></div></div>
+      <div class="bar" id="c9-leg"></div>
+      <div id="c9-out"></div>
+      <p class="take" id="c9-take"></p>
+    </article>
+  </div>
+
+  <!-- 5 العرض -->
+  <div class="chap"><span class="k">الفصل 5</span><h2>العرض: كيف لا نضلل القارئ؟</h2><p class="sub">الرسم الجيد يصدق مع البيانات. نختبر حيلتين شائعتين.</p></div>
+  <div class="grid">
+    <article class="panel" id="c10">
+      <div class="ch"><span class="tag">Lab 9 · الرسم المضلل والتراكمي</span><h2>10. هل الرسم يقول الحقيقة؟</h2><p class="sub">قصّ المحور أو اعرض الإجمالي التراكمي وشاهد كيف يتغير الانطباع.</p></div>
+      <div class="bar"><div class="seg" id="c10-view" role="group" aria-label="الحيلة"></div></div>
+      <div id="c10-out"></div>
+      <p class="take" id="c10-take"></p>
+    </article>
+    <article class="panel">
+      <div class="ch"><span class="tag">الخلاصة</span><h2>ماذا تعلمنا؟</h2></div>
+      <ul class="ends" style="list-style:none;margin:0;padding:0">
+        <li><b>نظّف قبل أن تحلل.</b> قيمة خاطئة واحدة أفسدت المتوسط (البطاقة 1).</li>
+        <li><b>الوسيط أصدق مع القيم الشاذة.</b> المتوسط يتحرك معها (البطاقة 2).</li>
+        <li><b>الارتباط يتغير بالتجميع</b> ولا يثبت السببية (البطاقتان 3 و4).</li>
+        <li><b>قارن بالنسبة لا بالعدد</b>، واحجب النسب الصغيرة (البطاقتان 5 و6).</li>
+        <li><b>قارن داخل كل مجموعة</b> قبل الحكم على المتوسط الكلي (البطاقتان 7 و8).</li>
+        <li><b>المقياس المستقل يكشف الأنماط</b> والمحور المقصوص يخدع (البطاقتان 9 و10).</li>
+      </ul>
+    </article>
+  </div>
+
+  <footer>أرقام Lab 4 مولّدة بالكود للتدريب، وبقية الأرقام من مختبرات المقرر. الأسماء والأرقام تدريبية وليست بيانات طلاب حقيقية.</footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function(){
+'use strict';
+var PROJECT={student:'',course:'',doctor:''};
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var uid=0;
+
+/* ---------- tooltip ---------- */
+var TIP=$('#tip');
+function tipMove(e){
+  var t=e.target.closest&&e.target.closest('[data-tip]');
+  if(!t){TIP.style.opacity=0;return}
+  TIP.textContent=t.getAttribute('data-tip');TIP.style.opacity=1;
+  var pad=12,x=e.clientX+pad,y=e.clientY+pad,r=TIP.getBoundingClientRect();
+  if(x+r.width>innerWidth-8)x=e.clientX-r.width-pad;
+  if(y+r.height>innerHeight-8)y=e.clientY-r.height-pad;
+  TIP.style.left=Math.max(8,x)+'px';TIP.style.top=Math.max(8,y)+'px';
+}
+document.addEventListener('pointermove',tipMove);
+document.addEventListener('pointerdown',tipMove);
+document.addEventListener('scroll',function(){TIP.style.opacity=0},true);
+
+/* ---------- helpers ---------- */
+function niceStep(x){var p=Math.pow(10,Math.floor(Math.log10(x))),m=x/p;return (m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p}
+function scale(min,max,n){var st=niceStep((max-min)/(n||4)||1);return {lo:Math.floor(min/st)*st,hi:Math.ceil(max/st)*st,step:st}}
+function mean(a){return a.reduce(function(s,v){return s+v},0)/a.length}
+function pearson(x,y){
+  var n=x.length;if(n<3)return NaN;
+  var mx=mean(x),my=mean(y),sxy=0,sxx=0,syy=0;
+  for(var i=0;i<n;i++){var dx=x[i]-mx,dy=y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy}
+  return sxx&&syy?sxy/Math.sqrt(sxx*syy):NaN;
+}
+function quart(a,p){var s=a.slice().sort(function(x,y){return x-y}),k=(s.length-1)*p,f=Math.floor(k),c=Math.min(f+1,s.length-1);return s[f]+(s[c]-s[f])*(k-f)}
+function fx(v,d){return Number(v).toFixed(d==null?1:d)}
+function seg(el,opts,cur,cb){
+  el.innerHTML=opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" aria-pressed="'+(o[0]===cur)+'">'+o[1]+'</button>'}).join('');
+  el.onclick=function(e){var b=e.target.closest('button');if(b)cb(b.getAttribute('data-v'))};
+}
+function lg(items){return items.map(function(i){return '<span class="lg"><i style="background:'+i[1]+'"></i>'+esc(i[0])+'</span>'}).join('')}
+function ticksX(sc,x,top,bot){
+  var s='';
+  for(var v=sc.lo;v<=sc.hi+1e-9;v+=sc.step){
+    s+='<line class="gl" x1="'+x(v)+'" x2="'+x(v)+'" y1="'+top+'" y2="'+bot+'"/><text class="ax" x="'+x(v)+'" y="'+(bot+14)+'" text-anchor="middle">'+(+v.toFixed(2))+'</text>';
+  }
+  return s;
+}
+function go(id){var el=document.getElementById(id);if(!el)return;var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;el.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}
+
+/* ---------- majors (one color and marker per entity, everywhere) ---------- */
+var MN={Engineering:['Engineering','الهندسة'],Science:['Science','العلوم'],Business:['Business','إدارة الأعمال'],Medicine:['Medicine','الطب'],Arts:['Arts','الفنون'],Other:['Other','أخرى']};
+var MCOL={Engineering:'#0072B2',Science:'#E69F00',Business:'#009E73',Medicine:'#CC79A7',Arts:'#56B4E9',Other:'#8a8a8a'};
+var MMK={Engineering:'o',Science:'s',Business:'^',Medicine:'D',Arts:'v',Other:'o'};
+var MLIST=['Engineering','Science','Business','Medicine','Arts'];
+var S={major:'all',lang:'en',fix:{dedup:0,inv:0,cat:0},bw:10,x3:100,metric:'g',subj:'All',alpha:8,seed:42,m5:'rate',minF:5,minS:30,v7:'years',years:{2023:1,2024:1,2025:1},thr:10,mix:100,v9:'crowded',v10:'axis',ax:350,j9:590};
+function dn(k){return MN[k][S.lang==='ar'?1:0]}
+function dim(k){return S.major!=='all'&&S.major!==k}
+
+/* ---------- charts ---------- */
+function mk(k,x,y,c){
+  var r=4.5;
+  if(k==='o')return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+  if(k==='s')return '<rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="'+c+'"/>';
+  if(k==='^')return '<polygon points="'+x+','+(y-r-1)+' '+(x-r-1)+','+(y+r)+' '+(x+r+1)+','+(y+r)+'" fill="'+c+'"/>';
+  if(k==='D')return '<polygon points="'+x+','+(y-r-1)+' '+(x+r+1)+','+y+' '+x+','+(y+r+1)+' '+(x-r-1)+','+y+'" fill="'+c+'"/>';
+  return '<polygon points="'+x+','+(y+r+1)+' '+(x-r-1)+','+(y-r)+' '+(x+r+1)+','+(y-r)+'" fill="'+c+'"/>';
+}
+function hbar(items,o){
+  o=o||{};
+  var W=460,lw=o.lw||98,rw=o.rw||64,rh=28,bh=14,top=6;
+  var max=o.max||Math.max.apply(null,items.map(function(i){return i.value}))||1;
+  var sc=scale(0,max,4),pw=W-lw-rw,H=top+items.length*rh+22;
+  var x=function(v){return lw+v/sc.hi*pw};
+  var id='h'+(uid++);
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'')+'"><defs><pattern id="'+id+'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--axis)" stroke-width="2"/></pattern></defs>';
+  s+=ticksX(sc,x,top,top+items.length*rh);
+  items.forEach(function(it,i){
+    var y=top+i*rh,cy=y+rh/2,w=Math.max(0,x(it.value)-lw);
+    s+='<g class="row"'+(it.dim?' style="opacity:.3"':'')+' data-tip="'+esc(it.tip||(it.label+': '+(o.fmt?o.fmt(it.value):fx(it.value))))+'">';
+    s+='<rect x="0" y="'+y+'" width="'+W+'" height="'+rh+'" fill="transparent"/>';
+    s+='<text class="ax" x="'+(lw-8)+'" y="'+(cy+4)+'" text-anchor="end">'+esc(it.label)+'</text>';
+    if(it.hatch)s+='<rect x="'+lw+'" y="'+(cy-bh/2)+'" width="'+w+'" height="'+bh+'" rx="3" fill="url(#'+id+')" stroke="var(--axis)"/>';
+    else s+='<rect x="'+lw+'" y="'+(cy-bh/2)+'" width="'+w+'" height="'+bh+'" rx="3" fill="'+(it.color||'var(--s1)')+'"/>';
+    s+='<text class="val" x="'+(lw+w+6)+'" y="'+(cy+4)+'">'+esc(it.text!=null?it.text:(o.fmt?o.fmt(it.value):fx(it.value)))+'</text></g>';
+  });
+  s+='<line class="bl" x1="'+lw+'" x2="'+lw+'" y1="'+top+'" y2="'+(top+items.length*rh)+'"/></svg>';
+  return s;
+}
+function vgroup(groups,series,o){
+  o=o||{};
+  var W=460,H=250,l=38,r=8,t=16,b=28,pw=W-l-r,ph=H-t-b;
+  var max=o.max||Math.max.apply(null,[].concat.apply([],groups.map(function(g){return g.values})));
+  var sc=scale(o.min||0,max,4);if(o.min!=null)sc.lo=o.min;
+  var y=function(v){return t+ph-(Math.max(v,sc.lo)-sc.lo)/(sc.hi-sc.lo)*ph};
+  var gw=pw/groups.length,n=series.length,bw=Math.min(24,gw*0.7/n),gap=2,d=o.d==null?1:o.d;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'')+'">';
+  var v0=Math.ceil(sc.lo/sc.step-1e-9)*sc.step;
+  for(var v=v0;v<=sc.hi+1e-9;v+=sc.step){s+='<line class="gl" x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="ax" x="'+(l-6)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+(+v.toFixed(2))+'</text>'}
+  groups.forEach(function(g,gi){
+    var cx=l+gw*gi+gw/2,tot=n*bw+(n-1)*gap,x0=cx-tot/2;
+    s+='<g'+(g.dim?' style="opacity:.3"':'')+'>';
+    series.forEach(function(se,si){
+      var val=g.values[si],bx=x0+si*(bw+gap),by=y(val),below=val<sc.lo;
+      s+='<g data-tip="'+esc(g.label+' - '+se.name+': '+fx(val,d))+'"><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+(t+ph-by)+'" rx="3" fill="'+(g.color&&n===1?g.color:se.color)+'"/>';
+      if(o.labels!==false)s+='<text class="val" x="'+(bx+bw/2)+'" y="'+(by-4)+'" text-anchor="middle" style="font-size:9.5px">'+fx(val,d)+(below?' ↓':'')+'</text>';
+      s+='</g>';
+    });
+    s+='<text class="ax" x="'+cx+'" y="'+(H-10)+'" text-anchor="middle">'+esc(g.label)+'</text></g>';
+  });
+  s+='<line class="bl" x1="'+l+'" x2="'+(W-r)+'" y1="'+(t+ph)+'" y2="'+(t+ph)+'"/>';
+  var refs=o.refs||(o.ref!=null?[{v:o.ref}]:[]);
+  refs.forEach(function(rf,i){
+    var c=rf.c||'var(--ink2)';
+    s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y(rf.v)+'" y2="'+y(rf.v)+'" stroke="'+c+'" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    if(rf.t)s+='<text class="val" x="'+(W-r-2)+'" y="'+(y(rf.v)+(i?13:-4))+'" text-anchor="end" style="font-size:10px;fill:'+c+'">'+esc(rf.t)+'</text>';
+  });
+  return s+'</svg>';
+}
+function line(series,labels,o){
+  o=o||{};
+  var cp=o.compact,W=cp?320:460,H=cp?210:250,l=cp?36:40,r=12,t=cp?16:18,b=cp?26:30,pw=W-l-r,ph=H-t-b,n=labels.length;
+  var max=o.max||Math.max.apply(null,[].concat.apply([],series.map(function(s){return s.values})));
+  var sc=scale(0,max,4),x=function(i){return l+i/(n-1)*pw},y=function(v){return t+ph-v/sc.hi*ph};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'')+'">';
+  for(var v=sc.lo;v<=sc.hi+1e-9;v+=sc.step){s+='<line class="gl" x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="ax" x="'+(l-6)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+(+v.toFixed(2))+'</text>'}
+  s+='<line class="bl" x1="'+l+'" x2="'+(W-r)+'" y1="'+(t+ph)+'" y2="'+(t+ph)+'"/>';
+  labels.forEach(function(lb,i){
+    var on=o.show?o.show.indexOf(i)>=0:i%(o.every||1)===0;
+    if(on)s+='<text class="ax" x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle">'+esc(lb)+'</text>';
+  });
+  var cw=pw/(n-1);
+  for(var i=0;i<n;i++){
+    var tip=labels[i]+'\n'+series.map(function(se){return se.name+': '+Math.round(se.values[i])}).join('\n');
+    s+='<g class="col" data-tip="'+esc(tip)+'"><line class="xl" x1="'+x(i)+'" x2="'+x(i)+'" y1="'+t+'" y2="'+(t+ph)+'" stroke="var(--ink2)" stroke-dasharray="2 3"/><rect x="'+(x(i)-cw/2)+'" y="'+t+'" width="'+cw+'" height="'+ph+'" fill="transparent"/></g>';
+  }
+  series.forEach(function(se){
+    var d=se.values.map(function(v,i){return (i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)}).join('');
+    s+='<g'+(se.dim?' style="opacity:.28"':'')+' pointer-events="none"><path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="'+(se.w||2)+'" stroke-linejoin="round" '+(se.dash?'stroke-dasharray="5 4"':'')+'/>';
+    if(n<=12)se.values.forEach(function(v,i){s+=se.mk?mk(se.mk,x(i),y(v),se.color):'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3" fill="'+se.color+'" stroke="var(--surface)" stroke-width="1.5"/>'});
+    if(o.annot)se.values.forEach(function(v,i){s+='<text class="val" x="'+x(i)+'" y="'+(y(v)-9)+'" text-anchor="middle" style="font-size:10px">'+Math.round(v).toLocaleString('en')+'</text>'});
+    (se.hl||[]).forEach(function(h){
+      s+='<circle cx="'+x(h.i)+'" cy="'+y(se.values[h.i])+'" r="5" fill="var(--crit)" stroke="var(--surface)" stroke-width="2"/><text class="val" x="'+x(h.i)+'" y="'+(y(se.values[h.i])-10)+'" text-anchor="middle" style="font-size:10px">'+esc(h.t)+'</text>';
+    });
+    s+='</g>';
+  });
+  return s+'</svg>';
+}
+function scatter(pts,o){
+  var W=460,H=290,l=44,r=16,t=22,b=36,pw=W-l-r,ph=H-t-b;
+  var sx=scale(o.xmin,o.xmax,5),sy=scale(o.ymin,o.ymax,4);
+  var x=function(v){return l+(v-sx.lo)/(sx.hi-sx.lo)*pw},y=function(v){return t+ph-(v-sy.lo)/(sy.hi-sy.lo)*ph};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(o.label||'')+'">';
+  for(var v=sy.lo;v<=sy.hi+1e-9;v+=sy.step)s+='<line class="gl" x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="ax" x="'+(l-6)+'" y="'+(y(v)+3.5)+'" text-anchor="end">'+(+v.toFixed(2))+'</text>';
+  for(v=sx.lo;v<=sx.hi+1e-9;v+=sx.step)s+='<text class="ax" x="'+x(v)+'" y="'+(t+ph+14)+'" text-anchor="middle">'+(+v.toFixed(2))+'</text>';
+  s+='<line class="bl" x1="'+l+'" x2="'+(W-r)+'" y1="'+(t+ph)+'" y2="'+(t+ph)+'"/><line class="bl" x1="'+l+'" x2="'+l+'" y1="'+t+'" y2="'+(t+ph)+'"/>';
+  s+='<text class="ax" x="'+l+'" y="11">'+esc(o.ytitle||'')+'</text><text class="ax" x="'+(l+pw/2)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(o.xtitle||'')+'</text>';
+  pts.forEach(function(p){
+    s+='<circle cx="'+x(p.x).toFixed(1)+'" cy="'+y(p.y).toFixed(1)+'" r="'+(o.r||4)+'" fill="'+(p.color||'var(--s1)')+'" fill-opacity="'+(o.alpha==null?1:o.alpha)+'"'+(p.tip?' data-tip="'+esc(p.tip)+'"':'')+'/>';
+    if(p.label)s+='<text class="val" x="'+(x(p.x)+7)+'" y="'+(y(p.y)+4)+'" style="font-size:10px">'+esc(p.label)+'</text>';
+  });
+  return s+'</svg>';
+}
+
+/* ============ 1. تنظيف البيانات (Lab 2) ============ */
+var RAW=[{id:1,n:'Sara',s:'Math',g:null,h:6,a:90},{id:2,n:'Nora',s:'Mathematics',g:90,h:8,a:95},{id:3,n:'Reem',s:'Science',g:75,h:4,a:80},{id:4,n:'Layan',s:'Science',g:95,h:999,a:98},{id:5,n:'Huda',s:'English',g:80,h:5,a:85},{id:3,n:'Reem',s:'Science',g:75,h:4,a:80,dup:1}];
+function c1(){
+  var F=S.fix,chips=[['dedup','احذف الصف المكرر'],['inv','استبعد القيمة 999'],['cat','وحّد اسم المادة']];
+  $('#c1-fix').innerHTML=chips.map(function(c){return '<button type="button" class="chip" data-k="'+c[0]+'" aria-pressed="'+!!F[c[0]]+'"><i style="background:var(--s1)"></i>'+c[1]+'</button>'}).join('');
+  $('#c1-fix').onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.getAttribute('data-k');S.fix[k]=!S.fix[k];c1()};
+  var rows=RAW.filter(function(r){return !(F.dedup&&r.dup)}).map(function(r){return {id:r.id,n:r.n,s:(F.cat&&r.s==='Mathematics')?'Math':r.s,g:r.g,h:r.h,a:r.a,dup:r.dup}});
+  function iss(r){
+    var a=[];
+    if(r.dup)a.push(['bad','مكرر']);
+    if(r.g==null)a.push(['bad','درجة مفقودة']);
+    if(r.h===999)a.push(F.inv?['no','999 مستبعدة']:['bad','قيمة خاطئة']);
+    if(r.s==='Mathematics')a.push(['bad','اسم غير موحد']);
+    return a.map(function(p){return '<span class="pill '+p[0]+'">'+p[1]+'</span>'}).join(' ')||'<span class="pill ok">✓ سليم</span>';
+  }
+  $('#c1-table').innerHTML='<thead><tr><th>ID</th><th>Student Name</th><th>Subject</th><th class="n">Grade</th><th class="n">Study_Hours</th><th>الحالة</th></tr></thead><tbody>'+
+    rows.map(function(r){return '<tr><td>'+r.id+'</td><td>'+esc(r.n)+'</td><td>'+esc(r.s)+'</td><td class="n">'+(r.g==null?'NaN':r.g)+'</td><td class="n">'+r.h+'</td><td>'+iss(r)+'</td></tr>'}).join('')+'</tbody>';
+  var hrs=rows.map(function(r){return r.h}),before=mean(hrs),after=mean(hrs.filter(function(h){return h!==999}));
+  $('#c1-chart').innerHTML=hbar([{label:'Before',value:before,color:'var(--s2)',text:fx(before,2)},{label:'After',value:after,color:'var(--s1)',text:fx(after,2)}],{label:'متوسط ساعات المذاكرة قبل وبعد'});
+  var ids={},u=0;rows.forEach(function(r){if(!ids[r.id]){ids[r.id]=1;u++}});
+  var miss=rows.filter(function(r){return r.g==null}).length,cat={};
+  rows.forEach(function(r){cat[r.s]=(cat[r.s]||0)+1});
+  $('#c1-take').innerHTML='<b>الخلاصة:</b> متوسط ساعات المذاكرة ينزل من '+fx(before,2)+' إلى '+fx(after,2)+' بعد استبعاد 999. الصفوف '+rows.length+'، المفاتيح الفريدة '+u+'، المكرر '+(rows.length-u)+'، الدرجات المفقودة '+miss+'، والمواد: '+Object.keys(cat).map(function(k){return k+' '+cat[k]}).join('، ')+'.';
+}
+
+/* ============ 2. التوزيع (Lab 3) ============ */
+var G3=[];[[55,2],[65,8],[75,5],[85,3],[95,2]].forEach(function(p){for(var i=0;i<p[1];i++)G3.push(p[0])});
+function c2(){
+  seg($('#c2-bw'),[['5','5'],['10','10'],['20','20']],String(S.bw),function(v){S.bw=+v;c2()});
+  var w=S.bw,edges=[];for(var e=50;e<100+w;e+=w)edges.push(e);
+  var groups=[];
+  for(var i=0;i<edges.length-1;i++){
+    var lo=edges[i],hi=edges[i+1],last=i===edges.length-2;
+    groups.push({label:lo+'-'+hi,values:[G3.filter(function(v){return v>=lo&&(v<hi||(last&&v<=hi))}).length]});
+  }
+  $('#c2-hist').innerHTML=vgroup(groups,[{name:'Students',color:'var(--s1)'}],{d:0,label:'توزيع الدرجات'});
+  var sc=[60,65,65,70,S.x3],m=mean(sc),md=quart(sc,.5);
+  var sd=Math.sqrt(sc.reduce(function(s,v){return s+(v-m)*(v-m)},0)/(sc.length-1));
+  $('#c2-xo').textContent=S.x3;
+  $('#c2-cs').innerHTML=vgroup(['S1','S2','S3','S4','S5'].map(function(n,i){return {label:n,values:[sc[i]]}}),[{name:'Score',color:'var(--s1)'}],{max:100,d:0,label:'المتوسط والوسيط',refs:[{v:m,c:'var(--crit)',t:'Mean '+fx(m)},{v:md,c:'var(--s3)',t:'Median '+fx(md)}]});
+  $('#c2-take').innerHTML='<b>الخلاصة:</b> المتوسط '+fx(m)+' والوسيط '+fx(md)+' والانحراف المعياري '+fx(sd,2)+'. '+(m-md>3?'الدرجة العالية سحبت المتوسط وبقي الوسيط ثابتاً.':'المتوسط والوسيط قريبان لأن لا توجد قيمة متطرفة.');
+}
+$('#c2-x').addEventListener('input',function(e){S.x3=+e.target.value;c2()});
+
+/* ============ 3. المذاكرة والدرجة (Lab 1) ============ */
+var STU=[{n:'Sara',s:'Math',g:85,h:6,a:90},{n:'Nora',s:'Math',g:90,h:8,a:95},{n:'Reem',s:'Science',g:75,h:4,a:80},{n:'Layan',s:'Science',g:95,h:10,a:98},{n:'Huda',s:'English',g:80,h:5,a:85}];
+var SUBC={Math:'var(--s1)',Science:'var(--s2)',English:'var(--s3)'};
+var METRICS={g:['Grade',''],h:['Study_Hours',' ساعة'],a:['Attendance','%']};
+function c3(){
+  seg($('#c3-metric'),Object.keys(METRICS).map(function(k){return [k,METRICS[k][0]]}),S.metric,function(v){S.metric=v;c3()});
+  var sel=$('#c3-subj');sel.innerHTML='<option value="All">كل المواد</option>'+Object.keys(SUBC).map(function(s){return '<option>'+s+'</option>'}).join('');sel.value=S.subj;
+  sel.onchange=function(){S.subj=sel.value;c3()};
+  $('#c3-leg').innerHTML=lg(Object.keys(SUBC).map(function(s){return [s,SUBC[s]]}));
+  var rows=STU.filter(function(s){return S.subj==='All'||s.s===S.subj}),k=S.metric,M=METRICS[k];
+  $('#c3-bar').innerHTML=hbar(rows.slice().sort(function(a,b){return b[k]-a[k]}).map(function(s){return {label:s.n,value:s[k],color:SUBC[s.s],tip:s.n+' ('+s.s+'): '+s[k]+M[1]}}),{max:k==='h'?12:100,fmt:function(v){return String(v)},label:'ترتيب الطلاب'});
+  var gx=rows.map(function(s){return s.h}),gy=rows.map(function(s){return s.g}),r=pearson(gx,gy);
+  $('#c3-sc').innerHTML=scatter(rows.map(function(s){return {x:s.h,y:s.g,label:s.n,color:SUBC[s.s],tip:s.n+': '+s.h+' ساعة، درجة '+s.g}}),{xmin:0,xmax:12,ymin:60,ymax:100,r:5,xtitle:'Study_Hours',ytitle:'Grade',label:'المذاكرة مقابل الدرجة'});
+  $('#c3-take').innerHTML='<b>الخلاصة:</b> '+(isNaN(r)?'اختر كل المواد لحساب الارتباط (يحتاج 3 طلاب على الأقل).':'الارتباط بين ساعات المذاكرة والدرجة r = '+fx(r,2)+'. العلاقة طردية قوية، لكن خمسة طلاب عينة صغيرة للجزم.');
+}
+
+/* ============ 4. الحضور والدرجة (Lab 4) ============ */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){var u=0,v;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+var SIM=null;
+function simulate(seed){
+  var r=rng(seed),D=180,N=40,att=[],i,j;
+  for(i=0;i<D;i++)att.push(50+Math.floor(r()*50));
+  var X=[],Y=[],dm=[],pts=[];
+  for(i=0;i<D;i++){var sum=0;for(j=0;j<N;j++){
+    var tot=10+Math.floor(r()*40),rate=Math.min(1,Math.max(0,att[i]/100+0.15*gauss(r))),y=Math.floor(tot*rate)/tot*100;
+    X.push(att[i]);Y.push(y);sum+=y;if((i*N+j)%3===0)pts.push({x:att[i],y:y});
+  }dm.push(sum/N)}
+  var wx=[],wy=[];
+  for(i=0;i<D;i+=7){wx.push(mean(att.slice(i,i+7)));wy.push(mean(dm.slice(i,i+7)))}
+  return {pts:pts,r1:pearson(X,Y),r2:pearson(att,dm),r3:pearson(wx,wy)};
+}
+function c4(){
+  if(!SIM)SIM=simulate(S.seed);
+  var a=S.alpha/100;$('#c4-ao').textContent=fx(a,2);
+  $('#c4-sc').innerHTML=scatter(SIM.pts,{xmin:50,xmax:100,ymin:0,ymax:100,r:3.2,alpha:a,xtitle:'Class Attendance (%)',ytitle:'Quiz Score (%)',label:'الحضور مقابل الدرجة'});
+  $('#c4-bar').innerHTML=hbar([
+    {label:'Student-Day',value:SIM.r1,color:'var(--s1)',tip:'طالب/يوم: '+fx(SIM.r1,2)},
+    {label:'Daily',value:SIM.r2,color:'var(--s2)',tip:'يومي: '+fx(SIM.r2,2)},
+    {label:'Weekly',value:SIM.r3,color:'var(--s3)',tip:'أسبوعي: '+fx(SIM.r3,2)}
+  ],{max:1,fmt:function(v){return fx(v,2)},label:'الارتباط حسب مستوى التجميع'});
+  $('#c4-take').innerHTML='<b>الخلاصة:</b> لما جمّعنا من مستوى الطالب إلى اليوم قفز الارتباط (في Colab: 0.68 ثم 0.99)، وبعدها يثبت قرب 0.99 عند الأسبوع. هذا لا يعني أن كل طالب يتأثر بنفس القوة، ولا يثبت أن الحضور هو السبب.';
+}
+$('#c4-a').addEventListener('input',function(e){S.alpha=+e.target.value;c4()});
+$('#c4-new').addEventListener('click',function(){S.seed=Math.floor(Math.random()*1e6);SIM=simulate(S.seed);c4()});
+
+/* ============ 5 و6. الرسوب (Lab 5) ============ */
+var COURSES=['Calculus','Physics','Chemistry','Programming','English','Statistics','Biology','Arabic','History'];
+var FAIL=[180,150,140,95,60,110,85,40,55],STUD=[1200,900,1100,400,1500,700,1000,1300,250];
+var RATE=FAIL.map(function(f,i){return f/STUD[i]*100});
+var PM=['Engineering','Science','Business','Arts','Other'],PF=[47,30,8,4,6],PS=[170,110,60,40,20];
+function ranks(vals){var o=vals.map(function(v,i){return [v,i]}).sort(function(a,b){return b[0]-a[0]}),r=[];o.forEach(function(p,k){r[p[1]]=k+1});return r}
+function c5(){
+  seg($('#c5-mode'),[['rate','بالنسبة'],['count','بالعدد']],S.m5,function(v){S.m5=v;c5()});
+  var rc=ranks(FAIL),rr=ranks(RATE),byRate=S.m5==='rate';
+  var items=COURSES.map(function(c,i){return {label:c,value:byRate?RATE[i]:FAIL[i],other:byRate?rc[i]:rr[i],tip:c+'\nراسبين: '+FAIL[i]+'\nطلاب: '+STUD[i]+'\nنسبة: '+fx(RATE[i],2)+' لكل 100'}}).sort(function(a,b){return b.value-a.value});
+  items.forEach(function(it){it.text=(byRate?fx(it.value,1):it.value)+'  ('+it.other+')'});
+  items[0].color='var(--s2)';
+  $('#c5-chart').innerHTML=hbar(items,{rw:84,label:byRate?'الترتيب بالنسبة':'الترتيب بالعدد'});
+  $('#c5-take').innerHTML='<b>الخلاصة:</b> '+(byRate?'بالنسبة Programming الأولى (23.75 لكل 100) وCalculus الخامسة.':'بالعدد Calculus الأولى (180) لأن طلابها كثر (1200)، لكن نسبتها 15% فقط.')+' المادة الأصعب فعلاً هي Programming.';
+}
+function c6(){
+  $('#c6-fo').textContent=S.minF;$('#c6-so').textContent=S.minS;
+  var pub=0,rows=PM.map(function(m,i){var ok=PF[i]>=S.minF&&PS[i]>=S.minS;if(ok)pub++;return {m:m,f:PF[i],s:PS[i],rate:PF[i]/PS[i]*100,ok:ok}});
+  $('#c6-chart').innerHTML=hbar(rows.slice().sort(function(a,b){return b.rate-a.rate}).map(function(r){
+    return {label:dn(r.m),value:r.rate,hatch:!r.ok,dim:dim(r.m)||(r.m==='Other'&&S.major!=='all'),color:MCOL[r.m],text:r.ok?fx(r.rate,1):'محجوب',tip:dn(r.m)+'\nراسبين: '+r.f+'\nطلاب: '+r.s+'\n'+(r.ok?'نسبة: '+fx(r.rate,1):'النسبة محجوبة')};
+  }),{max:35,label:'نسبة الرسوب في Programming حسب التخصص'});
+  $('#c6-take').innerHTML='<b>الخلاصة:</b> نُشرت '+pub+' نسب وحُجبت '+(PM.length-pub)+'. تخصص Other عنده أعلى نسبة (30%) من 20 طالباً فقط، فلا نعتمد عليها: طالب واحد زيادة يحرك النسبة 5 نقاط.';
+}
+$('#c6-f').addEventListener('input',function(e){S.minF=+e.target.value;c6()});
+$('#c6-s').addEventListener('input',function(e){S.minS=+e.target.value;c6()});
+
+/* ============ 7. الموسمية (Lab 6) ============ */
+var BASE=[1100,900,950,1000,1500,1400,500,450,1000,1050,1100,1300],BOOST={'2024-5':.29,'2025-1':.18,'2025-5':.29};
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var MONTHLY=[];
+[2023,2024,2025].forEach(function(y){MON.forEach(function(m,mi){
+  var base=BASE[mi]*Math.pow(1.05,y-2023),st=Math.round(base*(1+(BOOST[y+'-'+(mi+1)]||0)));
+  MONTHLY.push({y:y,m:mi,label:m+' '+String(y).slice(2),st:st,base:base,ex:(st-base)/base*100});
+})});
+MONTHLY.forEach(function(r,i){r.yg=i>=12?(r.st/MONTHLY[i-12].st-1)*100:NaN});
+var YCOL={2023:'var(--s1)',2024:'var(--s2)',2025:'var(--s3)'};
+function c7(){
+  seg($('#c7-view'),[['years','حسب السنة'],['timeline','فعلي مقابل متوقع'],['index','المؤشر الموسمي']],S.v7,function(v){S.v7=v;c7()});
+  $('#c7-years').innerHTML=S.v7==='years'?[2023,2024,2025].map(function(y){return '<button type="button" class="chip" data-y="'+y+'" aria-pressed="'+!!S.years[y]+'"><i style="background:'+YCOL[y]+'"></i>'+y+'</button>'}).join(''):'';
+  $('#c7-years').onclick=function(e){var b=e.target.closest('button');if(!b)return;var y=b.getAttribute('data-y');S.years[y]=S.years[y]?0:1;if(!S.years[2023]&&!S.years[2024]&&!S.years[2025])S.years[y]=1;c7()};
+  $('#c7-thr-w').hidden=S.v7!=='timeline';
+  $('#c7-to').textContent=S.thr+'%';
+  var hi=MONTHLY.filter(function(r){return r.ex>S.thr});
+  if(S.v7==='years'){
+    $('#c7-leg').innerHTML='';
+    $('#c7-chart').innerHTML=line([2023,2024,2025].filter(function(y){return S.years[y]}).map(function(y){return {name:String(y),color:YCOL[y],values:MONTHLY.filter(function(r){return r.y===y}).map(function(r){return r.st})}}),MON,{label:'عدد الطلاب شهرياً'});
+  }else if(S.v7==='timeline'){
+    $('#c7-leg').innerHTML=lg([['Actual','var(--s1)'],['Expected','var(--s2)'],['أعلى من الحد','var(--crit)']]);
+    var act={name:'Actual',color:'var(--s1)',values:MONTHLY.map(function(r){return r.st}),hl:MONTHLY.map(function(r,i){return r.ex>S.thr?{i:i,t:'+'+Math.round(r.ex)+'%'}:null}).filter(Boolean)};
+    $('#c7-chart').innerHTML=line([{name:'Expected',color:'var(--s2)',dash:1,values:MONTHLY.map(function(r){return r.base})},act],MONTHLY.map(function(r){return r.label}),{every:3,label:'الفعلي مقابل المتوقع'});
+  }else{
+    $('#c7-leg').innerHTML='';
+    var avg=mean(BASE);
+    $('#c7-chart').innerHTML=vgroup(MON.map(function(m,i){return {label:m,values:[BASE[i]/avg],color:BASE[i]/avg>=1?'var(--s1)':'var(--axis)'}}),[{name:'Index',color:'var(--s1)'}],{max:1.6,ref:1,d:2,label:'المؤشر الموسمي لعام 2023'});
+  }
+  $('#c7-table').innerHTML=S.v7==='timeline'?'<thead><tr><th>date</th><th class="n">students</th><th class="n">baseline</th><th class="n">year_growth</th><th class="n">excess</th></tr></thead><tbody>'+
+    (hi.length?hi.map(function(r){return '<tr><td>'+r.y+'-'+String(r.m+1).padStart(2,'0')+'</td><td class="n">'+r.st+'</td><td class="n">'+fx(r.base)+'</td><td class="n">'+(isNaN(r.yg)?'—':fx(r.yg))+'</td><td class="n">'+fx(r.ex)+'</td></tr>'}).join(''):'<tr><td colspan="5">لا يوجد شهر فوق هذا الحد.</td></tr>')+'</tbody>':'';
+  $('#c7-take').innerHTML='<b>الخلاصة:</b> '+(S.v7==='index'?'فوق 1.0 يعني شهراً أعلى من متوسط السنة: مايو (1.47) ويونيو (1.37) الأعلى، ويوليو وأغسطس (0.49 و0.44) الأدنى.':(S.v7==='timeline'?'مايو 2025 نموه السنوي 5% فقط لأن مايو 2024 كان مرتفعاً أصلاً، لكن زيادته عن المتوقع 29%. المقارنة بالمتوقع الموسمي أدق من المقارنة بالسنة السابقة.':'الشكل الموسمي يتكرر كل سنة: قمة في مايو ويونيو (الاختبارات) وقاع في الصيف، مع نمو 5% سنوياً.'));
+}
+$('#c7-t').addEventListener('input',function(e){S.thr=+e.target.value;c7()});
+
+/* ============ 8. مفارقة سيمبسون (Lab 6) ============ */
+var G_MAJ=['Medicine','Engineering','Business','Arts'],G24=[92,85,78,72],G25=[93,86,79,73],N24=[400,350,150,100],N25=[150,150,350,350];
+function c8(){
+  var t=S.mix/100,t24=400+350+150+100,t25=150+150+350+350;
+  var w=G_MAJ.map(function(_,i){return (1-t)*N24[i]/t24+t*N25[i]/t25});
+  var o24=G24.reduce(function(s,g,i){return s+g*N24[i]/t24},0),o25=G25.reduce(function(s,g,i){return s+g*w[i]},0);
+  $('#c8-mo').textContent=Math.round(S.mix)+'%';
+  var groups=G_MAJ.map(function(m,i){return {label:dn(m),values:[G24[i],G25[i]],dim:dim(m)}}).concat([{label:'Overall',values:[o24,o25],dim:S.major!=='all'}]);
+  $('#c8-chart').innerHTML=vgroup(groups,[{name:'2024',color:'var(--axis)'},{name:'2025',color:'var(--s1)'}],{max:100,label:'متوسط الدرجات حسب التخصص والسنة'});
+  var extra=(S.major==='Science'||S.major==='Other')?' التخصص '+dn(S.major)+' غير موجود في هذه المقارنة.':'';
+  $('#c8-take').innerHTML='<b>الخلاصة:</b> '+(t===1?'بتركيبة 2025 الفعلية يطلع المتوسط الكلي '+fx(o25,2)+' مقابل '+fx(o24,2)+' في 2024، مع أن كل تخصص تحسّن نقطة.':(t===0?'بنفس تركيبة 2024 يطلع متوسط 2025 '+fx(o25,2)+'، أي أعلى من 2024 كما نتوقع.':'حرّك المؤشر إلى 100% لترى الانخفاض.'))+extra;
+}
+$('#c8-m').addEventListener('input',function(e){S.mix=+e.target.value;c8()});
+
+/* ============ 9. التخصصات: رسوم صغيرة وبلغتين (Lab 8 + 10) ============ */
+var M8={Engineering:[420,380,400,430,630,590,180,160,400,430,450,500],Science:[350,320,340,360,520,480,150,130,330,350,370,400],Business:[200,180,190,200,300,280,90,80,200,210,220,250],Medicine:[80,85,90,95,140,150,60,55,90,95,100,110],Arts:[40,42,45,48,50,60,75,80,55,45,42,40]};
+function c9(){
+  seg($('#c9-mode'),[['crowded','مزدحم'],['shared','مقياس موحد'],['free','مقياس مستقل']],S.v9,function(v){S.v9=v;c9()});
+  var ar=S.lang==='ar';
+  $('#c9-leg').setAttribute('dir',ar?'rtl':'ltr');
+  $('#c9-leg').innerHTML=MLIST.map(function(m){return '<span class="lg" style="'+(dim(m)?'opacity:.4':'')+'"><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true">'+mk(MMK[m],8,7,MCOL[m])+'</svg>'+esc(dn(m))+'</span>'}).join('');
+  var out=$('#c9-out');
+  if(S.v9==='crowded'){
+    out.innerHTML='<div class="chart">'+line(MLIST.map(function(m){return {name:dn(m),color:MCOL[m],mk:MMK[m],values:M8[m],dim:dim(m),w:S.major===m?3:2}}),MON,{label:'عدد الطلاب شهرياً حسب التخصص'})+'</div>';
+  }else{
+    out.innerHTML='<div class="mgrid">'+MLIST.map(function(m){
+      return '<div class="mini" style="'+(dim(m)?'opacity:.35':'')+'"><h3>'+esc(dn(m))+'</h3><div class="chart">'+line([{name:dn(m),color:MCOL[m],mk:MMK[m],values:M8[m]}],MON,{compact:1,max:S.v9==='shared'?700:null,show:[0,5,11],label:dn(m)})+'</div></div>';
+    }).join('')+'</div>';
+  }
+  var t={crowded:'خمسة خطوط في رسم واحد. نرى الاتجاه العام لكن Medicine وArts ملتصقان بالأسفل ويصعب قراءتهما.',shared:'نفس المقياس العمودي لكل تخصص: المقارنة بين الأحجام عادلة، لكن Arts يبدو شبه مسطح.',free:'لكل تخصص مقياسه: يظهر أن Arts يرتفع في الصيف (75 إلى 80) بينما بقية التخصصات تنزل. لا تقارن الأحجام بين رسمين هنا.'};
+  $('#c9-take').innerHTML='<b>الخلاصة:</b> '+t[S.v9]+(ar?' (الأسماء بالعربية، والألوان والعلامات ثابتة حتى لا نعتمد على اللون وحده.)':'');
+}
+
+/* ============ 10. المضلل والتراكمي (Lab 9) ============ */
+var M9=['Jan','Mar','May','Jul','Sep','Nov'],V9=[420,400,630,170,400,460],M6=['Jan','Feb','Mar','Apr','May','Jun'],V6=[420,380,400,430,630];
+function c10(){
+  seg($('#c10-view'),[['axis','المحور المقصوص'],['cum','الإجمالي التراكمي']],S.v10,function(v){S.v10=v;c10()});
+  var groups=M9.map(function(m,i){return {label:m,values:[V9[i]]}}),ser=[{name:'Students',color:'var(--s1)'}];
+  if(S.v10==='axis'){
+    var a=S.ax;
+    $('#c10-out').innerHTML='<div class="rng"><label for="c10-a">بداية المحور العمودي <output>'+a+'</output></label><input id="c10-a" type="range" min="0" max="400" step="10" value="'+a+'"></div>'+
+      '<div class="mgrid"><div><h3>المحور يبدأ من '+a+'</h3><div class="chart">'+vgroup(groups,ser,{min:a,max:700,d:0,label:'رسم بمحور مقصوص'})+'</div></div><div><h3>المحور يبدأ من 0</h3><div class="chart">'+vgroup(groups,ser,{min:0,max:700,d:0,label:'رسم من الصفر'})+'</div></div></div>';
+    $('#c10-a').oninput=function(e){S.ax=+e.target.value;c10()};
+    var ratio=(630-a)/(420-a);
+    $('#c10-take').innerHTML='<b>الخلاصة:</b> أيار أعلى من يناير بمقدار 1.5 مرة فعلاً، لكنه يبدو '+fx(ratio,1)+' مرة على الرسم المقصوص.'+(a>170?' وتموز (170) خرج من المحور فاختفت عموده.':'')+' ابدأ محور الأعمدة من الصفر.';
+  }else{
+    var jun=S.j9,vals=V6.concat([jun]),cum=[];vals.reduce(function(s,v){s+=v;cum.push(s);return s},0);
+    $('#c10-out').innerHTML='<div class="rng"><label for="c10-j">طلاب يونيو <output>'+jun+'</output></label><input id="c10-j" type="range" min="0" max="700" step="10" value="'+jun+'"></div>'+
+      '<div class="mgrid"><div><h3>الإجمالي التراكمي</h3><div class="chart">'+line([{name:'Running Total',color:'var(--s1)',values:cum}],M6,{annot:1,compact:1,label:'الإجمالي التراكمي'})+'</div></div><div><h3>الشهري</h3><div class="chart">'+line([{name:'Students',color:'var(--s2)',values:vals}],M6,{annot:1,compact:1,label:'الطلاب شهرياً'})+'</div></div></div>';
+    $('#c10-j').oninput=function(e){S.j9=+e.target.value;c10()};
+    $('#c10-take').innerHTML='<b>الخلاصة:</b> الإجمالي التراكمي يرتفع دائماً حتى لو نزل العدد الشهري'+(jun<630?': يونيو '+jun+' أقل من مايو 630، لكن الإجمالي صعد من '+cum[4]+' إلى '+cum[5]+'.':'.')+' لا نقيس الاتجاه بالمجموع التراكمي.';
+  }
+}
+
+/* ---------- filters, theme, init ---------- */
+function filters(){
+  var all=[['all','كل التخصصات']].concat(MLIST.map(function(m){return [m,dn(m)]}));
+  $('#f-major').innerHTML=all.map(function(p){return '<button type="button" class="fchip" data-m="'+p[0]+'" aria-pressed="'+(S.major===p[0])+'"><i'+(p[0]!=='all'?' style="background:'+MCOL[p[0]]+'"':'')+'></i>'+esc(p[1])+'</button>'}).join('');
+  $('#f-major').onclick=function(e){var b=e.target.closest('button');if(!b)return;S.major=b.getAttribute('data-m');filters();c6();c8();c9()};
+  seg($('#f-lang'),[['en','English'],['ar','العربية']],S.lang,function(v){S.lang=v;filters();c6();c8();c9()});
+}
+document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g)go(g.getAttribute('data-go'))});
+var THEMES=[['','تلقائي'],['light','فاتح'],['dark','داكن']],ti=0;
+$('#themeBtn').addEventListener('click',function(){
+  ti=(ti+1)%3;var t=THEMES[ti];
+  if(t[0])document.documentElement.setAttribute('data-theme',t[0]);else document.documentElement.removeAttribute('data-theme');
+  this.textContent='السمة: '+t[1];
+});
+var by=[];if(PROJECT.student)by.push('إعداد: '+PROJECT.student);if(PROJECT.course)by.push('المقرر: '+PROJECT.course);if(PROJECT.doctor)by.push('إشراف: '+PROJECT.doctor);
+if(by.length)$('#byline').textContent=by.join(' · ');else $('#byline').hidden=true;
+filters();c1();c2();c3();c4();c5();c6();c7();c8();c9();c10();
+})();
+</script>
+
+</html>
